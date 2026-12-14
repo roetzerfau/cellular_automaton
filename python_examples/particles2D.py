@@ -177,7 +177,7 @@ def run_test_from_class(s):
 def main(d):
   debug_mode = False
   domain_size = [d,d]
-  n_steps = 50
+  n_steps = 5000
   porosity = 0.90
   jump_const = 20
   type_i_addition = 0.90
@@ -227,22 +227,22 @@ def main(d):
       type_i_addition = 1 - i / 100
       filename = f'goethite_coarse_illite_fine_{i}'
       fun_args.append(setting( domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_coarse,uniform_positive, illite_fine,uniform_negative ,filename,debug_mode))
-      cam_particles(domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_coarse,uniform_positive, illite_fine,uniform_negative ,filename,debug_mode)
+      #cam_particles(domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_coarse,uniform_positive, illite_fine,uniform_negative ,filename,debug_mode)
   for i in range(5, 100, 5):
       type_i_addition = 1 - i / 100
       filename = f'goethite_fine_illite_fine_{i}'
       fun_args.append(setting( domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_fine,uniform_positive, illite_fine,uniform_negative ,filename,debug_mode))
-      cam_particles(domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_coarse,uniform_positive, illite_fine,uniform_negative ,filename,debug_mode)
+      #cam_particles(domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_coarse,uniform_positive, illite_fine,uniform_negative ,filename,debug_mode)
   for i in range(5, 100, 5):
       type_i_addition = 1 - i / 100
       filename = f'goethite_coarse_illite_medium_{i}'
       fun_args.append(setting( domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_coarse,uniform_positive, illite_medium,uniform_negative ,filename,debug_mode))
-      cam_particles(domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_coarse,uniform_positive, illite_fine,uniform_negative ,filename,debug_mode)
+      #cam_particles(domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_coarse,uniform_positive, illite_fine,uniform_negative ,filename,debug_mode)
   for i in range(5, 100, 5):
       type_i_addition = 1 - i / 100
       filename = f'goethite_fine_illite_medium_{i}'
       fun_args.append(setting( domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_fine,uniform_positive, illite_medium,uniform_negative ,filename,debug_mode))
-      cam_particles(domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_coarse,uniform_positive, illite_fine,uniform_negative ,filename,debug_mode)
+      #cam_particles(domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_coarse,uniform_positive, illite_fine,uniform_negative ,filename,debug_mode)
 
 
 
@@ -251,17 +251,17 @@ def main(d):
   type_i_addition = 0.5
   filename = 'illite_medium_edge_to_face'
   fun_args.append(setting( domain_size, n_steps,jump_const,type_i_addition, porosity,  illite_medium, face_to_edge, illite_medium, face_to_edge ,filename, debug_mode))
-  cam_particles(domain_size, n_steps,jump_const,type_i_addition, porosity,  illite_medium, face_to_edge, illite_medium, face_to_edge ,filename, debug_mode)
+  #cam_particles(domain_size, n_steps,jump_const,type_i_addition, porosity,  illite_medium, face_to_edge, illite_medium, face_to_edge ,filename, debug_mode)
   filename = 'illite_fine_edge_to_face'
   fun_args.append(setting(  domain_size, n_steps,jump_const,type_i_addition, porosity,  illite_fine, face_to_edge, illite_fine, face_to_edge ,filename, debug_mode))
-  cam_particles(domain_size, n_steps,jump_const,type_i_addition, porosity,  illite_fine, face_to_edge, illite_fine, face_to_edge ,filename, debug_mode)
+  #cam_particles(domain_size, n_steps,jump_const,type_i_addition, porosity,  illite_fine, face_to_edge, illite_fine, face_to_edge ,filename, debug_mode)
 
   filename = 'illite_medium_face_to_face'
   fun_args.append(setting( domain_size, n_steps,jump_const,type_i_addition, porosity,  illite_medium, face_to_face, illite_medium, [i * (-1) for i in face_to_face],filename,debug_mode))
-  cam_particles(domain_size, n_steps,jump_const,type_i_addition, porosity,  illite_medium, face_to_face, illite_medium, [i * (-1) for i in face_to_face],filename,debug_mode)
+  #cam_particles(domain_size, n_steps,jump_const,type_i_addition, porosity,  illite_medium, face_to_face, illite_medium, [i * (-1) for i in face_to_face],filename,debug_mode)
   filename = 'illite_fine_face_to_face'
   fun_args.append(setting( domain_size, n_steps,jump_const,type_i_addition, porosity,  illite_fine, face_to_face, illite_fine, [i * (-1) for i in face_to_face] ,filename, debug_mode))
-  cam_particles(domain_size, n_steps,jump_const,type_i_addition, porosity,  illite_fine, face_to_face, illite_fine, [i * (-1) for i in face_to_face] ,filename, debug_mode)
+  #cam_particles(domain_size, n_steps,jump_const,type_i_addition, porosity,  illite_fine, face_to_face, illite_fine, [i * (-1) for i in face_to_face] ,filename, debug_mode)
 
 
 
@@ -271,32 +271,30 @@ def main(d):
 
 
 
+  print("start processes")
+  processes = []
+  for fun_arg in fun_args:
+    t = multiprocessing.Process(target=run_test_from_class, args=(fun_arg,))
+    processes.append(t)
+    t.start()
+    time.sleep(5)
 
-  # processes = []
-  # for fun_arg in fun_args:
-  #   t = multiprocessing.Process(target=run_test_from_class, args=(fun_arg,))
-  #   processes.append(t)
-  #   t.start()
-  #   time.sleep(5)
+  while multiprocessing.active_children():
+    val = input("Enter your value: ")
+    if val == "kill_all_children":
+      active = multiprocessing.active_children()
+      for child in active:
+        child.kill()
+      time.sleep(2)   
 
-
-
-      # while multiprocessing.active_children():
-      #   val = input("Enter your value: ")
-      #   if val == "kill_all_children":
-      #     active = multiprocessing.active_children()
-      #     for child in active:
-      #       child.kill()
-      #     time.sleep(2)   
-
-  # for one_process in processes:
-  #   one_process.join()
-  #   time.sleep(5)
+  for one_process in processes:
+    one_process.join()
+    time.sleep(5)
 # --------------------------------------------------------------------------------------------------
 # Define main function.
 # -------------------------------------------------------------------------------------------------- 
 if __name__ == "__main__":
-  domain_sizes = [100] #100,250,500,750,1000,1250,1500,1750,2000,2250,2500]
+  domain_sizes = [100,500] #100,250,500,750,1000,1250,1500,1750,2000,2250,2500]
   for size in domain_sizes:
     folder = 'output_2D/' + str(size) + '/' 
     if not os.path.exists(folder):  os.makedirs(folder)

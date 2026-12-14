@@ -246,22 +246,22 @@ def main(d):
       type_i_addition = 1 - i / 100
       filename = f'goethite_coarse_illite_fine_{i}'
       fun_args.append(setting( domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_coarse,uniform_positive, illite_fine,uniform_negative ,filename,debug_mode))
-      cam_particles(domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_coarse,uniform_positive, illite_fine,uniform_negative ,filename,debug_mode)
+      #cam_particles(domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_coarse,uniform_positive, illite_fine,uniform_negative ,filename,debug_mode)
   for i in range(5, 100, 5):
       type_i_addition = 1 - i / 100
       filename = f'goethite_fine_illite_fine_{i}'
       fun_args.append(setting( domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_fine,uniform_positive, illite_fine,uniform_negative ,filename,debug_mode))
-      cam_particles(domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_coarse,uniform_positive, illite_fine,uniform_negative ,filename,debug_mode)
+      #cam_particles(domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_coarse,uniform_positive, illite_fine,uniform_negative ,filename,debug_mode)
   for i in range(5, 100, 5):
       type_i_addition = 1 - i / 100
       filename = f'goethite_coarse_illite_medium_{i}'
       fun_args.append(setting( domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_coarse,uniform_positive, illite_medium,uniform_negative ,filename,debug_mode))
-      cam_particles(domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_coarse,uniform_positive, illite_fine,uniform_negative ,filename,debug_mode)
+      #cam_particles(domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_coarse,uniform_positive, illite_fine,uniform_negative ,filename,debug_mode)
   for i in range(5, 100, 5):
       type_i_addition = 1 - i / 100
       filename = f'goethite_fine_illite_medium_{i}'
       fun_args.append(setting( domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_fine,uniform_positive, illite_medium,uniform_negative ,filename,debug_mode))
-      cam_particles(domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_coarse,uniform_positive, illite_fine,uniform_negative ,filename,debug_mode)
+      #cam_particles(domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_coarse,uniform_positive, illite_fine,uniform_negative ,filename,debug_mode)
 
 
 
@@ -282,24 +282,24 @@ def main(d):
   fun_args.append(setting( domain_size, n_steps,jump_const,type_i_addition, porosity,  illite_fine, face_to_face, illite_fine, [i * (-1) for i in face_to_face] ,filename, debug_mode))
   #cam_particles(domain_size, n_steps,jump_const,type_i_addition, porosity,  illite_fine, face_to_face, illite_fine, [i * (-1) for i in face_to_face] ,filename, debug_mode)
 
-  # processes = []
-  # for fun_arg in fun_args:
-  #   t = multiprocessing.Process(target=run_test_from_class, args=(fun_arg,))
-  #   processes.append(t)
-  #   t.start()
-  #   time.sleep(2)
+  processes = []
+  for fun_arg in fun_args:
+    t = multiprocessing.Process(target=run_test_from_class, args=(fun_arg,))
+    processes.append(t)
+    t.start()
+    time.sleep(2)
 
-    # while multiprocessing.active_children():
-    #   val = input("Enter your value: ")
-    #   if val == "kill_all_children":
-    #     active = multiprocessing.active_children()
-    #     for child in active:
-    #       child.kill()
-    #     time.sleep(2)
+  while multiprocessing.active_children():
+    val = input("Enter your value: ")
+    if val == "kill_all_children":
+      active = multiprocessing.active_children()
+      for child in active:
+        child.kill()
+      time.sleep(2)
 
-  # for one_process in processes:
-  #   one_process.join()
-  #   time.sleep(2)
+  for one_process in processes:
+    one_process.join()
+    time.sleep(2)
 
 
 # --------------------------------------------------------------------------------------------------
