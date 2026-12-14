@@ -289,13 +289,13 @@ def main(d):
     t.start()
     time.sleep(2)
 
-  while multiprocessing.active_children():
-    val = input("Enter your value: ")
-    if val == "kill_all_children":
-      active = multiprocessing.active_children()
-      for child in active:
-        child.kill()
-      time.sleep(2)
+  # while multiprocessing.active_children():
+  #   val = input("Enter your value: ")
+  #   if val == "kill_all_children":
+  #     active = multiprocessing.active_children()
+  #     for child in active:
+  #       child.kill()
+  #     time.sleep(2)
 
   for one_process in processes:
     one_process.join()
