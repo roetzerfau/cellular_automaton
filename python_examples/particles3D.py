@@ -27,8 +27,9 @@ def split(x, n):
 
 
 def cam_particles(domain_size,n_steps, jump_parameter, distribution,porosity, type_g, charges_g,type_i, charges_i, filename = 'output/cam.png', debug_mode=False):
+  print("hallo")
   start_time = datetime.now()
-  print("Starting time is", start_time)
+  print("Starting time is", start_time, flush=True)
 
   if not os.path.exists(folder + '/data'):  os.makedirs(folder+ '/data')
   workbook = xlsxwriter.Workbook(folder + '/data/'+ filename + '.xlsx', {'nan_inf_to_errors': True})
@@ -193,7 +194,13 @@ class setting:
     self.filename = filename
     self.debug_mode = debug_mode
 def run_test_from_class(s):
-  cam_particles( s.domain_size, s.n_steps, s.jump_parameter, s.distribution, s.porosity, s.type_g, s.charges_g, s.type_i, s.charges_i, s.filename, s.debug_mode)
+  try:
+    print(f"Process {multiprocessing.current_process().name} started!", flush=True)
+    cam_particles( s.domain_size, s.n_steps, s.jump_parameter, s.distribution, s.porosity, s.type_g, s.charges_g, s.type_i, s.charges_i, s.filename, s.debug_mode)
+    print(f"Process {multiprocessing.current_process().name} finished!", flush=True)
+  except Exception:
+    traceback.print_exc()
+
 # --------------------------------------------------------------------------------------------------
 # Function main.
 # --------------------------------------------------------------------------------------------------
@@ -282,12 +289,34 @@ def main(d):
   fun_args.append(setting( domain_size, n_steps,jump_const,type_i_addition, porosity,  illite_fine, face_to_face, illite_fine, [i * (-1) for i in face_to_face] ,filename, debug_mode))
   #cam_particles(domain_size, n_steps,jump_const,type_i_addition, porosity,  illite_fine, face_to_face, illite_fine, [i * (-1) for i in face_to_face] ,filename, debug_mode)
 
+  # processes = []
+  # for fun_arg in fun_args:
+  #   t = multiprocessing.Process(target=run_test_from_class, args=(fun_arg,))
+  #   processes.append(t)
+  #   print("start")
+  #   t.start()
+  #   time.sleep(2)
+
+  MAX_PROCESSES = 4
   processes = []
+
   for fun_arg in fun_args:
-    t = multiprocessing.Process(target=run_test_from_class, args=(fun_arg,))
-    processes.append(t)
-    t.start()
-    time.sleep(2)
+
+      # Wait until fewer than MAX_PROCESSES are running
+      while len(multiprocessing.active_children()) >= MAX_PROCESSES:
+          time.sleep(1)
+
+      t = multiprocessing.Process(
+          target=run_test_from_class,
+          args=(fun_arg,)
+      )
+
+      processes.append(t)
+
+      print(f"Starting process {t.name}...")
+      t.start()
+
+      time.sleep(2)
 
   # while multiprocessing.active_children():
   #   val = input("Enter your value: ")
