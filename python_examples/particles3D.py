@@ -10,7 +10,7 @@ import time
 def split(x, n):
   ret = [0] * n
   if(x < n):
-      print('error')
+      print('error',flush=True)
   elif (x % n == 0):
       for i in range(n):
           ret[i] = x//n
@@ -27,7 +27,7 @@ def split(x, n):
 
 
 def cam_particles(domain_size,n_steps, jump_parameter, distribution,porosity, type_g, charges_g,type_i, charges_i, filename = 'output/cam.png', debug_mode=False):
-  print("hallo")
+  print("hallo", flush=True)
   start_time = datetime.now()
   print("Starting time is", start_time, flush=True)
 
@@ -149,7 +149,7 @@ def cam_particles(domain_size,n_steps, jump_parameter, distribution,porosity, ty
       for i in range(len(eval_measures_names)):
         worksheet.write(step + 2, i+1, eval_data[i])
     # save_data[step+1] = Domain.fields()
-    print("Step " +str(step + 1))
+    print("Step " +str(step + 1), flush=True)
   plot_data[1] = Domain.fields()
 
   end_time = datetime.now()
@@ -166,8 +166,8 @@ def cam_particles(domain_size,n_steps, jump_parameter, distribution,porosity, ty
   # plot(const.nx, plot_data, 0)
   
   workbook.close()
-  print(filename)
-  print("Program ended at", end_time, "after", end_time-start_time)
+  print(filename, flush=True)
+  print("Program ended at", end_time, "after", end_time-start_time, flush=True)
 
 class setting:
   def __init__(self,
@@ -313,7 +313,7 @@ def main(d):
 
       processes.append(t)
 
-      print(f"Starting process {t.name}...")
+      print(f"Starting process {t.name}...", flush=True)
       t.start()
 
       time.sleep(2)

@@ -11,7 +11,7 @@ import time
 
 def cam_particles( domain_size, n_steps, jump_parameter, distribution,porosity, type_g, charges_g,type_i, charges_i, filename = 'output/cam.png', debug_mode=False):
   start_time = datetime.now()
-  print("Starting time is", start_time)
+  print("Starting time is", start_time,, flush=True)
 
   if not os.path.exists(folder + '/data'):  os.makedirs(folder+ '/data')
   workbook = xlsxwriter.Workbook(folder + '/data/'+ filename + '.xlsx', {'nan_inf_to_errors': True})
@@ -126,7 +126,7 @@ def cam_particles( domain_size, n_steps, jump_parameter, distribution,porosity, 
       for i in range(len(eval_measures_names)):
         worksheet.write(step + 2, i+1, eval_data[i])
     # save_data[step+1] = Domain.fields()
-    print("Step " +str(step + 1))
+    print("Step " +str(step + 1), flush=True)
 
   plot_data[-1] = Domain.fields()
   end_time = datetime.now() 
@@ -142,8 +142,8 @@ def cam_particles( domain_size, n_steps, jump_parameter, distribution,porosity, 
   plot_to_file(const.nx, plot_data[-1], folder + filename + '.png', text)
   # plot(const.nx, plot_data, 0)
   workbook.close()
-  print(filename)
-  print("Program ended at", end_time, "after", end_time-start_time)
+  print(filename, flush=True)
+  print("Program ended at", end_time, "after", end_time-start_time, flush=True)
   
 class setting:
   def __init__(self,
@@ -273,13 +273,34 @@ def main(d):
 
 
 
-  print("start processes")
+  # print("start processes")
+  # processes = []
+  # for fun_arg in fun_args:
+  #   t = multiprocessing.Process(target=run_test_from_class, args=(fun_arg,))
+  #   processes.append(t)
+  #   t.start()
+  #   time.sleep(5)
+
+  MAX_PROCESSES = 4
   processes = []
+
   for fun_arg in fun_args:
-    t = multiprocessing.Process(target=run_test_from_class, args=(fun_arg,))
-    processes.append(t)
-    t.start()
-    time.sleep(5)
+
+      # Wait until fewer than MAX_PROCESSES are running
+      while len(multiprocessing.active_children()) >= MAX_PROCESSES:
+          time.sleep(1)
+
+      t = multiprocessing.Process(
+          target=run_test_from_class,
+          args=(fun_arg,)
+      )
+
+      processes.append(t)
+
+      print(f"Starting process {t.name}...", flush=True)
+      t.start()
+
+      time.sleep(2)
 
   # while multiprocessing.active_children():
   #   val = input("Enter your value: ")
