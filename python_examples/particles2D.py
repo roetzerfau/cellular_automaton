@@ -204,12 +204,12 @@ def main(d):
 
   fun_args  = []
 
-  type_i_addition = 1- 0.05
-  filename = 'goethite_illite_5'
-  fun_args.append(setting( domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_coarse,uniform_positive, illite_fine,uniform_negative ,filename,debug_mode))
-  cam_particles(domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_coarse,uniform_positive, illite_fine,uniform_negative ,filename,debug_mode)
-  return
-  print("TEst")
+  #type_i_addition = 1- 0.05
+  #filename = 'goethite_illite_5'
+  #fun_args.append(setting( domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_coarse,uniform_positive, illite_fine,uniform_negative ,filename,debug_mode))
+  #cam_particles(domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_coarse,uniform_positive, illite_fine,uniform_negative ,filename,debug_mode)
+  #return
+  #print("TEst")
   # type_i_addition = 1 - 0.45
   # filename = 'goethite_illite_45'
   # fun_args.append(setting(domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_coarse,uniform_positive, illite_fine,uniform_negative ,filename,debug_mode))
