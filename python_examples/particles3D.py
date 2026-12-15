@@ -95,6 +95,20 @@ def cam_particles(domain_size,n_steps, jump_parameter, distribution,porosity, ty
     return 2 * math.pow(PS * (0.025 * 1000) ** 3 / math.pi * 3 / 4, (1/3))
 
   summe = 0
+
+  #type 2
+  st_si_i = stencil_size(jump_parameter,size_i)
+  for d in range(n_dim):
+    success = 0
+    type_i = list(np.roll(type_i,1))
+    charges_i = list(np.roll(charges_i,2))
+    while success < n_i_d[d]:
+      success = success + Domain.place_plane(st_si_i,type_i ,-1,charges_i)
+    summe = summe + success
+  success = success + Domain.place_plane(st_si_i,type_i ,-1,charges_i)
+  summe = summe + success
+
+
   #typ 1
   st_si_g = stencil_size(jump_parameter,size_g)
 
@@ -110,17 +124,7 @@ def cam_particles(domain_size,n_steps, jump_parameter, distribution,porosity, ty
 
 
 
-  #type 2
-  st_si_i = stencil_size(jump_parameter,size_i)
-  for d in range(n_dim):
-    success = 0
-    type_i = list(np.roll(type_i,1))
-    charges_i = list(np.roll(charges_i,2))
-    while success < n_i_d[d]:
-      success = success + Domain.place_plane(st_si_i,type_i ,-1,charges_i)
-    summe = summe + success
-  success = success + Domain.place_plane(st_si_i,type_i ,-1,charges_i)
-  summe = summe + success
+
 
 
   # Domain.print_array()
@@ -211,15 +215,18 @@ def main(d):
   type_i_addition = 0.95
   debug_mode = False
   domain_size = [d,d,d]
-  illite_fine = [2, 2, 6]
-  illite_medium = [2,2, 30]
+  illite_fine = [2, 6, 6]
+  #illite_fine = [2, 2, 6]
+  illite_medium = [2, 30, 30]
+  #illite_medium = [2, 2, 30]
   goethite_fine = [1, 1,17]
   goethite_coarse = [2,2, 34]
 
   uniform_positive = [1] * 6
   uniform_negative = [-1] * 6
 
-  face_to_edge = [1,1, 1,1, -1, -1]
+  face_to_edge = [1,1, -1,-1, -1, -1]
+  #face_to_edge = [1,1, 1,1, -1, -1]
   face_to_face = [-1,-1, -1, -1, -1,-1]
   #goethite positive charges
   #basal of illite = long edges
@@ -297,7 +304,7 @@ def main(d):
   #   t.start()
   #   time.sleep(2)
 
-  MAX_PROCESSES = 4
+  MAX_PROCESSES = 6
   processes = []
 
   for fun_arg in fun_args:
@@ -338,6 +345,7 @@ def main(d):
 if __name__ == "__main__":
   domain_sizes = [100] #100,250,500,750,1000,1250,1500,1750,2000,2250,2500]
   for size in domain_sizes:
-    folder = 'output_3D/' + str(size) + '/' 
+    folder = 'output_3D_plate/' + str(size) + '/' 
     if not os.path.exists(folder):  os.makedirs(folder)
     main(size)
+    print("Everything finished")
