@@ -177,7 +177,7 @@ def run_test_from_class(s):
 def main(d):
   debug_mode = False
   domain_size = [d,d]
-  n_steps = 5
+  n_steps = 5000
   porosity = 0.90
   jump_const = 20
   type_i_addition = 0.90
