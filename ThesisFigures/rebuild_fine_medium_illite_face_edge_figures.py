@@ -28,7 +28,8 @@ from matplotlib.lines import Line2D
 
 # Use the workbook path supplied on the command line, or the default filename
 # in the same folder as this script.
-WORKBOOK = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("simulation_data_2D_500.xlsx")
+name = "simulation_data_3D_plate_100"
+WORKBOOK = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(name + ".xlsx")
 
 # Excel worksheet : legend label : color : marker
 SERIES = [
@@ -185,14 +186,15 @@ def plot_fig3(workbook):
 
     fig.legend(handles=legend_handles, loc="upper center",
                bbox_to_anchor=(0.5, 0.98), ncol=2, frameon=False)
-
-    fig.suptitle("Illite homoaggregation — reconstruction of Fig. 3",
-                 y=1.04, fontsize=13)
+    if "3D" in name:
+        fig.suptitle("Illite homoaggregation - 3D", y=1.04, fontsize=13)
+    elif "2D" in name:
+        fig.suptitle("Illite homoaggregation - 2D", y=1.04, fontsize=13)
 
     fig.subplots_adjust(top=0.82, bottom=0.16, left=0.09, right=0.98)
 
-    output_png = workbook.with_name("rebuilt_fig3_illite.png")
-    output_pdf = workbook.with_name("rebuilt_fig3_illite.pdf")
+    output_png = workbook.with_name("rebuilt_fig3_illite"+ name+ ".png")
+    output_pdf = workbook.with_name("rebuilt_fig3_illite"+ name+ ".pdf")
 
     fig.savefig(output_png, dpi=300, bbox_inches="tight")
     fig.savefig(output_pdf, bbox_inches="tight")

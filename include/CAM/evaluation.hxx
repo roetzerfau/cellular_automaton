@@ -450,9 +450,13 @@ class Evaluation
     unsigned int n_surfaces_part_solid_fluid = 0;
     unsigned int n_surfaces_part_solid_solid = 0;
 
+    double diameter_part = 0;	
+    double diameter_sum = 0;
+    
     double mean_particle_size = 0;
     double specific_surface_area = 0;
     double contact_area_per_volume = 0;
+    double mean_diameter = 0;
 
     double param = 0;
 
@@ -460,6 +464,10 @@ class Evaluation
                   [&](Particle particle)
                   {
                     n_solids_part = particle.field_indices.size();
+                    if(nx.size() == 2)
+                    	diameter_part = 2 * sqrt((double)n_solids_part/M_PI);
+                    else
+                    	diameter_part = 2 * pow((3*(double)n_solids_part)/(4 * M_PI), 1.0/(double)nx.size());
 
                     if (particle.numbers.size() > 1)
                       n_solids_in_composites += n_solids_part;
@@ -472,14 +480,15 @@ class Evaluation
                     n_solids += n_solids_part;
                     n_surfaces_solid_fluid += n_surfaces_part_solid_fluid;
                     n_surfaces_solid_solid += n_surfaces_part_solid_solid;
+                    diameter_sum += diameter_part;
                   });
 
     mean_particle_size = (double)n_solids / (double)n_particles;
-
+		
     n_surfaces_solid_solid /= 2;
     specific_surface_area = (double)n_surfaces_solid_fluid / (double)n_solids;
     contact_area_per_volume = (double)n_surfaces_solid_solid / (double)(n_solids_in_composites);
-
+    mean_diameter = diameter_sum/(double)n_particles;
     return {(double)n_solids,
             (double)n_particles,
             (double)n_composites,
@@ -488,7 +497,7 @@ class Evaluation
             mean_particle_size,
             specific_surface_area,
             contact_area_per_volume,
-            param,
+            mean_diameter,
             param,
             param,
             param};

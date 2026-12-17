@@ -59,8 +59,7 @@ class CellularAutomaton
   }
   static void apply(Domain<nx, fields_array_t>& _domain)
   {
-    // std::shuffle(_domain.building_units.begin(), _domain.building_units.end(),
-    //  std::default_random_engine(std::rand()));
+    std::shuffle(_domain.building_units.begin(), _domain.building_units.end(), std::default_random_engine(std::rand()));
     // std::sort(_domain.building_units.begin(), _domain.building_units.end(), compare_size_bu);
 
     // this way easier to handle deprecated bu and random bu numbers.

@@ -38,9 +38,11 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 from matplotlib.ticker import MaxNLocator
+from matplotlib.lines import Line2D
 
-
-SHEET_PATTERN = re.compile(r"^goethite_illite_(?P<ratio>\d+(?:\.\d+)?)$", re.I)
+name ="goethite_fine_illite_medium"
+file_name = "simulation_data_2D_100"
+SHEET_PATTERN = re.compile(r"^" + name + "_(?P<ratio>\d+(?:\.\d+)?)$", re.I)
 
 REQUIRED_COLUMNS = {
     "time_step",
@@ -54,6 +56,99 @@ REQUIRED_COLUMNS = {
     "contact_area_per_volume",
     "mean_diameter",
 }
+
+# Particle dimensions
+particles = {
+    # "illite_fine": [2, 6, 6],
+    # "illite_medium": [2, 30, 30],
+    # "goethite_fine": [1, 1, 17],
+    # "goethite_coarse": [2, 2, 34]
+    "illite_fine": [2, 2, 6],
+    "illite_medium": [2, 2, 30],
+    "goethite_fine": [1, 1, 17],
+    "goethite_coarse": [2, 2, 34]
+    #  "illite_fine": [2, 6],
+    # "illite_medium": [2, 30],
+    # "goethite_fine": [1, 17],
+    # "goethite_coarse": [2, 34]
+}
+
+def particle_volume(dimensions):
+    return np.prod(dimensions)
+def surface_area(dimensions):
+    if len(dimensions) == 2:
+        a, b = dimensions
+        return 2*a + 2* b  # 2D: Fläche
+
+    elif len(dimensions) == 3:
+        a, b, c = dimensions
+        return 2 * (a*b + a*c + b*c)  # 3D: Oberfläche
+
+    else:
+        raise ValueError(
+            "Dimensions must contain either 2 or 3 values."
+        )
+
+def calculate_charge_balance_2(name, sigma_g=1.0, sigma_i=1.0):
+
+
+    match = re.fullmatch(
+        r"(goethite_fine|goethite_coarse)_"
+        r"(illite_fine|illite_medium)",
+        name
+    )
+
+    if not match:
+        raise ValueError(f"Unknown scenario: {name}")
+
+    g_type, i_type = match.groups()
+
+    Vg = particle_volume(particles[g_type])
+    Vi = particle_volume(particles[i_type])
+
+    Ag = surface_area(particles[g_type])
+    Ai = surface_area(particles[i_type])
+    print("SSA g: ", Ag/Vg, " SSA i: ", Ai/Vi)
+    # Charge balance expressed as percentage of solid cells
+    goethite_pct = (
+        100 * Vg * Ai * abs(sigma_i) /
+        (Vg * Ai * abs(sigma_i) + Vi * Ag * sigma_g)
+    )
+    print("check ", Ag/Vg * goethite_pct - Ai/Vi *(100 - goethite_pct))
+    return {
+        "goethite_surface": Ag,
+        "illite_surface": Ai,
+        "goethite_percentage": goethite_pct,
+        "illite_percentage":  100 - goethite_pct
+    }
+    #return goethite_pct, 100 - goethite_pct
+# def calculate_charge_balance(name):
+
+#     match = re.fullmatch(
+#         r"(goethite_fine|goethite_coarse)_"
+#         r"(illite_fine|illite_medium)",
+#         name
+#     )
+
+#     if not match:
+#         raise ValueError(f"Unknown scenario: {name}")
+
+#     goethite_type, illite_type = match.groups()
+
+#     # Calculate surface areas
+#     Ag = surface_area(particles[goethite_type])
+#     Ai = surface_area(particles[illite_type])
+
+#     # Calculate charge balance
+#     goethite_percentage = 100 * Ai / (Ag + Ai)
+#     illite_percentage = 100 - goethite_percentage
+
+#     return {
+#         "goethite_surface": Ag,
+#         "illite_surface": Ai,
+#         "goethite_percentage": goethite_percentage,
+#         "illite_percentage": illite_percentage
+#     }
 
 
 def load_mixtures(workbook: Path) -> dict[float, pd.DataFrame]:
@@ -139,9 +234,10 @@ def plot_mean_diameter_contact_area_over_time_2D(mixtures: dict[float, pd.DataFr
         ax.xaxis.set_major_locator(MaxNLocator(integer=True))
 
     axes[1].legend(title="Mixture", frameon=False, fontsize=8)
-    fig.suptitle("Fine illite + coarse goethite: temporal evolution")
-    fig.savefig(outdir / "mean_diameter_contact_area_over_time_2D.png", dpi=300)
-    fig.savefig(outdir / "mean_diameter_contact_area_over_time_2D.pdf")
+    # fig.suptitle("Fine illite + coarse goethite: temporal evolution")
+    fig.suptitle(file_name + " "+ name)
+    fig.savefig(outdir / (file_name + "_"+ name +"mean_diameter_contact_area_over_time_2D.png"), dpi=300)
+    fig.savefig(outdir / (file_name + "_"+ name +"mean_diameter_contact_area_over_time_2D.pdf"))
     plt.close(fig)
 
 
@@ -158,23 +254,31 @@ def plot_mean_diameter_contact_area_over_distribution(mixtures: dict[float, pd.D
 
     l1 = ax1.plot(x, end["mean_diameter"].to_numpy(), marker="o",
                   linewidth=1.8, label="Mean diameter")
+    # l1 = ax1.plot(x, end["specific_surface_area"].to_numpy(), marker="o",
+    #               linewidth=1.8, label="specific_surface_area")
     l2 = ax2.plot(x, end["contact_area_per_volume"].to_numpy(), marker="s",
                   linewidth=1.8, linestyle="--",
                   label="Contact area per volume")
+    result = calculate_charge_balance_2(name)
+    l3 = ax1.axvline(x=result['goethite_percentage'], color='green', linewidth=5,
+                 alpha=0.6, label='Charge balance')
 
     ax1.set_xlabel("Coarse goethite addition (solid area %)")
     ax1.set_ylabel("Mean diameter (nm)")
     ax2.set_ylabel(r"Contact area / volume ($L^{-1}$)")
-    ax1.set_title("Final aggregate properties versus mixing ratio")
+    # ax1.set_title("Final aggregate properties versus mixing ratio")
+    ax1.set_title(file_name+ " "+name)
     ax1.grid(True, alpha=0.25)
     ax1.xaxis.set_major_locator(MaxNLocator(integer=True))
 
-    lines = l1 + l2
+    lines = l1 + l2+ [l3]
+    #[Line2D([0], [0], color='green', linewidth=5,alpha=0.6, label='Charge balance')]
+
     ax1.legend(lines, [line.get_label() for line in lines],
                frameon=False, loc="best")
 
-    fig.savefig(outdir / "mean_diameter_contact_area_over_distribution.png", dpi=300)
-    fig.savefig(outdir / "mean_diameter_contact_area_over_distribution.pdf")
+    fig.savefig(outdir / (file_name + "_"+ name +"mean_diameter_contact_area_over_distribution.png"), dpi=300)
+    fig.savefig(outdir / (file_name + "_"+ name +"mean_diameter_contact_area_over_distribution.pdf"))
     plt.close(fig)
 
 
@@ -200,14 +304,15 @@ def plot_mean_diameter_over_distribution_and_time_3D(mixtures: dict[float, pd.Da
     ax.set_xlabel("Time step")
     ax.set_ylabel("Coarse goethite (solid area %)")
     ax.set_zlabel("Mean diameter (nm)")
-    ax.set_title("Heteroaggregation: mean diameter over time and composition")
+    # ax.set_title("Heteroaggregation: mean diameter over time and composition")
+    ax.set_title(file_name + " "+ name)
     ax.yaxis.set_major_locator(MaxNLocator(integer=True))
     ax.legend(title="Goethite", frameon=False, loc="upper left",
               bbox_to_anchor=(1.02, 1.0))
 
-    fig.savefig(outdir / "mean_diameter_over_distribution_and_time_3D.png",
+    fig.savefig(outdir / (file_name + "_"+ name +"mean_diameter_over_distribution_and_time_3D.png"),
                 dpi=300, bbox_inches="tight")
-    fig.savefig(outdir / "mean_diameter_over_distribution_and_time_3D.pdf",
+    fig.savefig(outdir / (file_name + "_"+ name +"mean_diameter_over_distribution_and_time_3D.pdf"),
                 bbox_inches="tight")
     plt.close(fig)
 
@@ -218,7 +323,7 @@ def main() -> None:
         description="Plot fine-illite/coarse-goethite simulation summaries."
     )
     parser.add_argument(
-        "workbook", nargs="?", default="simulation_data_2D_500.xlsx",
+        "workbook", nargs="?", default=file_name + ".xlsx",
         help="Excel workbook (default: simulation_data_3D.xlsx)"
     )
     parser.add_argument(
@@ -228,6 +333,7 @@ def main() -> None:
     args = parser.parse_args()
 
     workbook = Path(args.workbook)
+    print(workbook)
     outdir = Path(args.outdir)
     outdir.mkdir(parents=True, exist_ok=True)
 
@@ -235,6 +341,10 @@ def main() -> None:
     print("Loaded goethite additions (%):", ", ".join(
         f"{x:g}" for x in mixtures
     ))
+
+    result = calculate_charge_balance_2(name)
+
+    print(result)
 
     plot_mean_diameter_contact_area_over_time_2D(mixtures, outdir)
     plot_mean_diameter_contact_area_over_distribution(mixtures, outdir)
@@ -244,4 +354,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    print(name)
     main()

@@ -26,7 +26,7 @@ def split(x, n):
   return ret
 
 
-def cam_particles(domain_size,n_steps, jump_parameter, distribution,porosity, type_g, charges_g,type_i, charges_i, filename = 'output/cam.png', debug_mode=False):
+def cam_particles(domain_size,n_steps, jump_parameter, distribution,porosity, type_g, charges_g,type_i, charges_i, isRotation_composite, filename = 'output/cam.png', debug_mode=False):
   print("hallo", flush=True)
   start_time = datetime.now()
   print("Starting time is", start_time, flush=True)
@@ -66,11 +66,12 @@ def cam_particles(domain_size,n_steps, jump_parameter, distribution,porosity, ty
     from plot import plot, plot_to_file, plot_to_vtk
 
   def stencil_size(jump_param, area):
-    return np.floor((jump_param/(np.sqrt(area))) + 0.5)
+    return np.floor((jump_param/(area** (1/3))) + 0.5)
   
   const                 = CAM.config()
   const.nx              = domain_size
-  const.ca_settings      = [True, True, False, False, False]
+  # ["DFACE_ATTRACTIVITY", "DROTATION", "DROTATION_COMPOSITES", "DSTENCIL_4_ALL_BUS", "DSUB_COMPOSITES"]
+  const.ca_settings      = [True, True, isRotation_composite, False, False]
   const.const_stencil_size = int(stencil_size(jump_parameter,1))
   const.debug_mode      = debug_mode
   PyCAM = CAM.include(const)
@@ -101,13 +102,14 @@ def cam_particles(domain_size,n_steps, jump_parameter, distribution,porosity, ty
   for d in range(n_dim):
     success = 0
     type_i = list(np.roll(type_i,1))
+    #print(type_i)
     charges_i = list(np.roll(charges_i,2))
     while success < n_i_d[d]:
       success = success + Domain.place_plane(st_si_i,type_i ,-1,charges_i)
     summe = summe + success
   success = success + Domain.place_plane(st_si_i,type_i ,-1,charges_i)
   summe = summe + success
-
+  n_i = summe
 
   #typ 1
   st_si_g = stencil_size(jump_parameter,size_g)
@@ -115,13 +117,14 @@ def cam_particles(domain_size,n_steps, jump_parameter, distribution,porosity, ty
   for d in range(n_dim):
     success = 0
     type_g = list(np.roll(type_g,1))
+    #print(type_g)
     charges_g = list(np.roll(charges_g,2))
     while success <  n_g_d[d]:
       success = success + Domain.place_plane(st_si_g,type_g,  -1, charges_g )
     summe = summe + success
   success = success + Domain.place_plane(st_si_g,type_g,  -1, charges_g )
   summe = summe + success
-
+  n_g = summe - n_i
 
 
 
@@ -136,9 +139,9 @@ def cam_particles(domain_size,n_steps, jump_parameter, distribution,porosity, ty
 
   # save_data[0] = Domain.fields()
   plot_data[0] = Domain.fields()
-
+  print("Porosity: " ,sum(plot_data[0]> 0)/n_fields)
   eval_data = Domain.eval_measures()
-  eval_data[len(eval_measures_names)-1] = diameter(eval_data[5])
+  eval_data[len(eval_measures_names)-1] = (0.025 * 1000) * eval_data[len(eval_measures_names)-1]# diameter(eval_data[5])
   worksheet.write(1, 0, 0)
   for i in range(len(eval_measures_names)):
       worksheet.write(1, i + 1, eval_data[i])
@@ -148,7 +151,7 @@ def cam_particles(domain_size,n_steps, jump_parameter, distribution,porosity, ty
     Domain.do_cam()
     if(step < 500  or (step % 50 == 0) or step == (n_steps-1)):
       eval_data = Domain.eval_measures()
-      eval_data[len(eval_measures_names)-1] = diameter(eval_data[5])
+      eval_data[len(eval_measures_names)-1] = (0.025 * 1000) * eval_data[len(eval_measures_names)-1]# diameter(eval_data[5])
       worksheet.write(step + 2, 0, step+1)
       for i in range(len(eval_measures_names)):
         worksheet.write(step + 2, i+1, eval_data[i])
@@ -159,9 +162,9 @@ def cam_particles(domain_size,n_steps, jump_parameter, distribution,porosity, ty
   end_time = datetime.now()
   # save_data[(save_data <= n_g) & (save_data > 0)] = 1
   # save_data[save_data > n_g] = 2
-
-  plot_data[(plot_data <= n_g) & (plot_data > 0)] = 1
-  plot_data[plot_data > n_g] = 2
+  print("n_g: ",n_g,"n_i: ",n_i, )
+  plot_data[(plot_data <= n_i) & (plot_data > 0)] = 1
+  plot_data[plot_data > n_i] = 2
 
 
   plot_to_vtk(folder + filename, plot_data, const.nx)
@@ -184,6 +187,7 @@ class setting:
     charges_g = [1] * 4 ,
     type_i = [2, 6],
     charges_i = [-1] * 4 ,
+    isRotation_composite = True,
     filename = 'filename',
     debug_mode= False):
     self.domain_size = domain_size
@@ -195,12 +199,13 @@ class setting:
     self.charges_g = charges_g
     self.type_i = type_i
     self.charges_i = charges_i
+    self.isRotation_composite = isRotation_composite
     self.filename = filename
     self.debug_mode = debug_mode
 def run_test_from_class(s):
   try:
     print(f"Process {multiprocessing.current_process().name} started!", flush=True)
-    cam_particles( s.domain_size, s.n_steps, s.jump_parameter, s.distribution, s.porosity, s.type_g, s.charges_g, s.type_i, s.charges_i, s.filename, s.debug_mode)
+    cam_particles( s.domain_size, s.n_steps, s.jump_parameter, s.distribution, s.porosity, s.type_g, s.charges_g, s.type_i, s.charges_i, isRotation_composite, s.filename, s.debug_mode)
     print(f"Process {multiprocessing.current_process().name} finished!", flush=True)
   except Exception:
     traceback.print_exc()
@@ -208,8 +213,8 @@ def run_test_from_class(s):
 # --------------------------------------------------------------------------------------------------
 # Function main.
 # --------------------------------------------------------------------------------------------------
-def main(d):
-  n_steps = 5000
+def main(d,isRotation_composite):
+  n_steps = 1
   porosity = 0.9
   jump_const = 20
   type_i_addition = 0.95
@@ -259,22 +264,22 @@ def main(d):
   for i in range(5, 100, 5):
       type_i_addition = 1 - i / 100
       filename = f'goethite_coarse_illite_fine_{i}'
-      fun_args.append(setting( domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_coarse,uniform_positive, illite_fine,uniform_negative ,filename,debug_mode))
+      fun_args.append(setting( domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_coarse,uniform_positive, illite_fine,uniform_negative, isRotation_composite, filename,debug_mode))
       #cam_particles(domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_coarse,uniform_positive, illite_fine,uniform_negative ,filename,debug_mode)
   for i in range(5, 100, 5):
       type_i_addition = 1 - i / 100
       filename = f'goethite_fine_illite_fine_{i}'
-      fun_args.append(setting( domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_fine,uniform_positive, illite_fine,uniform_negative ,filename,debug_mode))
+      fun_args.append(setting( domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_fine,uniform_positive, illite_fine,uniform_negative, isRotation_composite,filename,debug_mode))
       #cam_particles(domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_coarse,uniform_positive, illite_fine,uniform_negative ,filename,debug_mode)
   for i in range(5, 100, 5):
       type_i_addition = 1 - i / 100
       filename = f'goethite_coarse_illite_medium_{i}'
-      fun_args.append(setting( domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_coarse,uniform_positive, illite_medium,uniform_negative ,filename,debug_mode))
+      fun_args.append(setting( domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_coarse,uniform_positive, illite_medium,uniform_negative, isRotation_composite,filename,debug_mode))
       #cam_particles(domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_coarse,uniform_positive, illite_fine,uniform_negative ,filename,debug_mode)
   for i in range(5, 100, 5):
       type_i_addition = 1 - i / 100
       filename = f'goethite_fine_illite_medium_{i}'
-      fun_args.append(setting( domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_fine,uniform_positive, illite_medium,uniform_negative ,filename,debug_mode))
+      fun_args.append(setting( domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_fine,uniform_positive, illite_medium,uniform_negative, isRotation_composite,filename,debug_mode))
       #cam_particles(domain_size, n_steps,jump_const,type_i_addition, porosity,  goethite_coarse,uniform_positive, illite_fine,uniform_negative ,filename,debug_mode)
 
 
@@ -283,17 +288,17 @@ def main(d):
 
   type_i_addition = 0.5
   filename = 'illite_medium_edge_to_face'
-  fun_args.append(setting( domain_size, n_steps,jump_const,type_i_addition, porosity,  illite_medium, face_to_edge, illite_medium, face_to_edge ,filename, debug_mode))
+  fun_args.append(setting( domain_size, n_steps,jump_const,type_i_addition, porosity,  illite_medium, face_to_edge, illite_medium, face_to_edge, isRotation_composite ,filename, debug_mode))
   #cam_particles(domain_size, n_steps,jump_const,type_i_addition, porosity,  illite_medium, face_to_edge, illite_medium, face_to_edge ,filename, debug_mode)
   filename = 'illite_fine_edge_to_face'
-  fun_args.append(setting(  domain_size, n_steps,jump_const,type_i_addition, porosity,  illite_fine, face_to_edge, illite_fine, face_to_edge ,filename, debug_mode))
+  fun_args.append(setting(  domain_size, n_steps,jump_const,type_i_addition, porosity,  illite_fine, face_to_edge, illite_fine, face_to_edge, isRotation_composite ,filename, debug_mode))
   #cam_particles(domain_size, n_steps,jump_const,type_i_addition, porosity,  illite_fine, face_to_edge, illite_fine, face_to_edge ,filename, debug_mode)
 
   filename = 'illite_medium_face_to_face'
-  fun_args.append(setting( domain_size, n_steps,jump_const,type_i_addition, porosity,  illite_medium, face_to_face, illite_medium, [i * (-1) for i in face_to_face],filename,debug_mode))
+  fun_args.append(setting( domain_size, n_steps,jump_const,type_i_addition, porosity,  illite_medium, face_to_face, illite_medium, [i * (-1) for i in face_to_face], isRotation_composite,filename,debug_mode))
   #cam_particles(domain_size, n_steps,jump_const,type_i_addition, porosity,  illite_medium, face_to_face, illite_medium, [i * (-1) for i in face_to_face],filename,debug_mode)
   filename = 'illite_fine_face_to_face'
-  fun_args.append(setting( domain_size, n_steps,jump_const,type_i_addition, porosity,  illite_fine, face_to_face, illite_fine, [i * (-1) for i in face_to_face] ,filename, debug_mode))
+  fun_args.append(setting( domain_size, n_steps,jump_const,type_i_addition, porosity,  illite_fine, face_to_face, illite_fine, [i * (-1) for i in face_to_face], isRotation_composite,filename, debug_mode))
   #cam_particles(domain_size, n_steps,jump_const,type_i_addition, porosity,  illite_fine, face_to_face, illite_fine, [i * (-1) for i in face_to_face] ,filename, debug_mode)
 
   # processes = []
@@ -304,7 +309,7 @@ def main(d):
   #   t.start()
   #   time.sleep(2)
 
-  MAX_PROCESSES = 6
+  MAX_PROCESSES = 7
   processes = []
 
   for fun_arg in fun_args:
@@ -344,8 +349,10 @@ def main(d):
 
 if __name__ == "__main__":
   domain_sizes = [100] #100,250,500,750,1000,1250,1500,1750,2000,2250,2500]
-  for size in domain_sizes:
-    folder = 'output_3D_plate/' + str(size) + '/' 
-    if not os.path.exists(folder):  os.makedirs(folder)
-    main(size)
-    print("Everything finished")
+  rotation_composite = [False,True]
+  for isRotation_composite in rotation_composite:
+    for size in domain_sizes:
+      folder = 'output_3D_plate/' 'rotationComposite_'+ str(isRotation_composite) + '/'+'domainSize_' + str(size) + '/' 
+      if not os.path.exists(folder):  os.makedirs(folder)
+      main(size, isRotation_composite)
+  print("ALL PROCESSES FINISHED!", flush=True)
